@@ -21,6 +21,9 @@ VAR_RECOVERY_TARGET_ROOTFS ?= "fsl-image-gui"
 
 PACKAGE_RELEASE_NAME = "${VAR_RECOVERY_SD_NAME}"
 
+# Isolate machine builds
+PACKAGE_ARCH = "${MACHINE_ARCH}"
+
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
 
@@ -32,6 +35,9 @@ do_install[depends] += " \
     var-image-swupdate:do_create_image_sbom_spdx \
     ${VAR_RECOVERY_TARGET_ROOTFS}:do_create_image_sbom_spdx \
 "
+
+# Make the staging directory fresh
+do_install[cleandirs] += "${S}/${PN}"
 
 do_install () {
     install -Dm 0644 ${DEPLOY_DIR_IMAGE}/var-image-swupdate-${MACHINE}.rootfs.wic.bmap ${S}/${PN}/yocto/var-image-swupdate-${MACHINE}.rootfs.wic.bmap
