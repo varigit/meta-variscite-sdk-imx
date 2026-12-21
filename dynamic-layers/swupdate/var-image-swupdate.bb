@@ -17,6 +17,8 @@ require ${SWUPDATE_BASE_IMAGE}
 CORE_IMAGE_EXTRA_INSTALL += " \
 	swupdate \
 	swupdate-www \
+	u-boot-fw-utils \
+	u-boot-default-env \
 	kernel-image \
 	kernel-devicetree \
 "
