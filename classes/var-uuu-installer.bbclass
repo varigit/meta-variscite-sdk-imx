@@ -44,7 +44,6 @@ FB: ucmd setenv fastboot_dev mmc
 FB: ucmd setenv mmcdev \${emmc_dev}
 FB: ucmd mmc dev \${emmc_dev}
 FB: flash -raw2sparse -bmap ${VAR_FLASH_IMAGE_NAME}-${MACHINE}.rootfs.wic.bmap all ${VAR_FLASH_IMAGE_NAME}-${MACHINE}.rootfs.wic
-FB: flash -scanterm -scanlimited 0x800000 bootloader ${IMAGE_BOOTLOADER}
 FB: done
 EOF
 }
