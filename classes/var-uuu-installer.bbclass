@@ -3,7 +3,7 @@
 # What it does:
 # - Generates a uuu_script that boots the board via ROM (SDP/SDPS/SDPV) and
 #   flashes the bootloader + rootfs to eMMC using NXP mfgtools.
-# - Collects the deploy artifacts (IMAGE_BOOTLOADER and <image>-<machine>.rootfs.wic/.bmap),
+# - Collects the deploy artifacts (optional bootloader and <image>-<machine>.rootfs.wic/.bmap),
 #   packs them into a single ${PN}.tar.zst, and deploys it to DEPLOY_DIR_IMAGE.
 #
 # Required variable:
@@ -26,24 +26,36 @@ DEPENDS += "\
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
 
+# Filename in DEPLOY_DIR_IMAGE of the WIC that UUU flashes to the eMMC user
+# area. The installer bundles this file and its matching <filename>.bmap.
+VAR_UUU_INSTALLER_WIC_IMAGE ?= "${VAR_FLASH_IMAGE_NAME}-${MACHINE}.rootfs.wic"
+
+# Variscite WIC layouts embed imx-boot.tagged, so UUU can extract the
+# bootloader directly from the WIC for USB boot. If a separate bootloader
+# is needed, set its deploy filename in local.conf, for example:
+#   VAR_UUU_INSTALLER_BOOTLOADER = "${IMAGE_BOOTLOADER}"
+# The installer then bundles that file from DEPLOY_DIR_IMAGE for USB boot
+# and uses the WIC to flash the eMMC user area.
+VAR_UUU_INSTALLER_BOOTLOADER ?= "${VAR_UUU_INSTALLER_WIC_IMAGE}"
+
 uuu_script() {
     cat > ${B}/uuu_script <<EOF
 uuu_version 1.4.149
 # This command will be run when i.MX6/7 i.MX8MM, i.MX8MQ
-SDP: boot -f ${IMAGE_BOOTLOADER} -scanlimited 0x800000
+SDP: boot -f ${VAR_UUU_INSTALLER_BOOTLOADER} -scanlimited 0x800000
 
 # This command will be run when ROM support stream mode
 # i.MX8QXP, i.MX8QM
-SDPS: boot -scanterm -f ${IMAGE_BOOTLOADER} -scanlimited 0x800000
+SDPS: boot -scanterm -f ${VAR_UUU_INSTALLER_BOOTLOADER} -scanlimited 0x800000
 
 SDPV: delay 1000
-SDPV: write -f ${IMAGE_BOOTLOADER} -skipspl -scanterm -scanlimited 0x800000
+SDPV: write -f ${VAR_UUU_INSTALLER_BOOTLOADER} -skipspl -scanterm -scanlimited 0x800000
 SDPV: jump -scanlimited 0x800000
 
 FB: ucmd setenv fastboot_dev mmc
 FB: ucmd setenv mmcdev \${emmc_dev}
 FB: ucmd mmc dev \${emmc_dev}
-FB: flash -raw2sparse -bmap ${VAR_FLASH_IMAGE_NAME}-${MACHINE}.rootfs.wic.bmap all ${VAR_FLASH_IMAGE_NAME}-${MACHINE}.rootfs.wic
+FB: flash -raw2sparse -bmap ${VAR_UUU_INSTALLER_WIC_IMAGE}.bmap all ${VAR_UUU_INSTALLER_WIC_IMAGE}
 FB: done
 EOF
 }
@@ -70,12 +82,15 @@ do_generate_uuu_script[dirs] = "${B}"
 addtask generate_uuu_script after do_unpack before do_install
 
 do_install[depends] += "${VAR_FLASH_IMAGE_NAME}:do_image_complete"
+do_install[cleandirs] += "${B}/uuu-installer"
 
 do_install() {
     install -Dm 0755 ${B}/uuu_script ${B}/uuu-installer/uuu_script
-    install -Dm 0644 ${DEPLOY_DIR_IMAGE}/${IMAGE_BOOTLOADER} ${B}/uuu-installer/${IMAGE_BOOTLOADER}
-    install -Dm 0644 ${DEPLOY_DIR_IMAGE}/${VAR_FLASH_IMAGE_NAME}-${MACHINE}.rootfs.wic ${B}/uuu-installer/${VAR_FLASH_IMAGE_NAME}-${MACHINE}.rootfs.wic
-    install -Dm 0644 ${DEPLOY_DIR_IMAGE}/${VAR_FLASH_IMAGE_NAME}-${MACHINE}.rootfs.wic.bmap ${B}/uuu-installer/${VAR_FLASH_IMAGE_NAME}-${MACHINE}.rootfs.wic.bmap
+    install -Dm 0644 "${DEPLOY_DIR_IMAGE}/${VAR_UUU_INSTALLER_WIC_IMAGE}" "${B}/uuu-installer/${VAR_UUU_INSTALLER_WIC_IMAGE}"
+    install -Dm 0644 "${DEPLOY_DIR_IMAGE}/${VAR_UUU_INSTALLER_WIC_IMAGE}.bmap" "${B}/uuu-installer/${VAR_UUU_INSTALLER_WIC_IMAGE}.bmap"
+    if [ "${VAR_UUU_INSTALLER_BOOTLOADER}" != "${VAR_UUU_INSTALLER_WIC_IMAGE}" ]; then
+        install -Dm 0644 "${DEPLOY_DIR_IMAGE}/${VAR_UUU_INSTALLER_BOOTLOADER}" "${B}/uuu-installer/${VAR_UUU_INSTALLER_BOOTLOADER}"
+    fi
 
     tar -cf - uuu-installer | zstd -19 -T0 -f -o ${PN}.tar.zst
 
