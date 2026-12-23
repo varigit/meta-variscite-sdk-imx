@@ -40,7 +40,7 @@ VAR_UUU_INSTALLER_BOOTLOADER ?= "${VAR_UUU_INSTALLER_WIC_IMAGE}"
 
 uuu_script() {
     cat > ${B}/uuu_script <<EOF
-uuu_version 1.4.149
+uuu_version 1.5.243
 # This command will be run when i.MX6/7 i.MX8MM, i.MX8MQ
 SDP: boot -f ${VAR_UUU_INSTALLER_BOOTLOADER} -scanlimited 0x800000
 
