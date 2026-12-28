@@ -1,1 +1,1 @@
-SYSTEMD_AUTO_ENABLE:${PN} = "enable"
+SYSTEMD_AUTO_ENABLE:${PN}:imx-generic-bsp = "enable"
