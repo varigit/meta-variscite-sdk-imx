@@ -1,9 +1,9 @@
 DESCRIPTION = "Example compound image for Variscite boards"
 SECTION = ""
 
-# Note: sw-description is mandatory
+# The swupdate class reads the sw-description template from ${S}.
 SRC_URI = " \
-	file://sw-description \
+	file://sw-description;subdir=${S} \
 	file://update.sh \
 "
 
